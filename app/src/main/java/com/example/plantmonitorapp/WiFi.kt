@@ -277,7 +277,7 @@ object SocketManager: ViewModel()
             if(calcChecksum(byteBuf, bufSize) == 0.toByte())
             {
                 // Device sent ping response
-                if(CrossDevicePackets.fromId(byteBuf[0].toInt()) == CrossDevicePackets.XDEVMSG_RSP_CONNECT_STS)
+                if(byteBuf[PacketByteId.CMD_ID.index].toInt() == SystemId.CONNECTION_PING.value)
                 {
                     pingResponse.trySend(Unit)
                 }
@@ -331,7 +331,7 @@ object SocketManager: ViewModel()
      **********************************************************************************************/
     suspend fun checkConnectionSts(): Boolean {
         // construct packet and send it to output stream
-        txPacketCh.send(PktConnectSts().toMutableList())
+        txPacketCh.send(ConstructConnectionStatusPing().toMutableList())
         // wait response flag to change
         return withTimeoutOrNull(10_000) { // 10 seconds
             pingResponse.receive()

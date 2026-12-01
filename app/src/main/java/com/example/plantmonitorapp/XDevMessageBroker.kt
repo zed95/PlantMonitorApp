@@ -276,7 +276,7 @@ object XDevMessageBroker
             ))}
 
             SystemId.ESP32_CONNECT_TO_WIFI_ACK.value.toByte() -> {
-                if(packet[PacketByteId.PAYLOAD.index] == 1.toByte())
+                if(packet[PacketByteId.PAYLOAD.index] == 7.toByte())
                 {
                     _messages.emit(BrokerMessage.Esp32ConnectToWifiStatus(true))
                 }
