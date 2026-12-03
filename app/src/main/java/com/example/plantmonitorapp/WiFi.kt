@@ -277,7 +277,8 @@ object SocketManager: ViewModel()
             if(calcChecksum(byteBuf, bufSize) == 0.toByte())
             {
                 // Device sent ping response
-                if(byteBuf[PacketByteId.CMD_ID.index].toInt() == SystemId.CONNECTION_PING.value)
+                if(byteBuf[PacketByteId.CATEGORY.index].toInt() == Category.SYSTEM_STATUS.value &&
+                    byteBuf[PacketByteId.CMD_ID.index].toInt() == SystemId.CONNECTION_PING.value)
                 {
                     pingResponse.trySend(Unit)
                 }

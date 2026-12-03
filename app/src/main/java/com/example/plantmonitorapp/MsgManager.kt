@@ -396,42 +396,6 @@ fun RemSopEop(packet: ByteArray)
 }
 
 /***************************************************************************************************
- * Constructs a request packet for querying the device connection status.
- *
- * The packet contains:
- * - A packet identifier indicating a connection status request.
- * - A payload size field set to `1`, representing the checksum-only payload.
- * - A checksum calculated over the packet contents prior to checksum insertion.
- *
- * Once assembled, the packet is byte-stuffed to escape any protocol-reserved
- * values and is framed with start-of-packet (SOP) and end-of-packet (EOP)
- * markers to create the final transmission-ready message.
- *
- * @return A byte array containing the fully encoded, checksummed, and framed
- * connection status request packet.
- **************************************************************************************************/
-fun PktConnectSts(): ByteArray
-{
-    val tmpBuf = mutableListOf<Byte>()
-    val checksumSize: Byte = 1;
-    val payloadSize: Int =  checksumSize.toInt()
-    val payloadSizeBytes = IntToList((payloadSize))
-    var checksum: Byte = 0;
-    val stuffedMsg = mutableListOf<Byte>()
-
-    tmpBuf.add(XDEVMSG_REQUEST_CONNECT_STS)
-    tmpBuf.addAll(payloadSizeBytes)
-    checksum = calcChecksum(tmpBuf.toByteArray(), tmpBuf.size)
-    tmpBuf.add(checksum)
-
-    stuffedMsg.addAll(stuffPacket(tmpBuf.toByteArray(), tmpBuf.size).toList())
-    stuffedMsg.add(0, SOP) // insert SOP at beginning of list
-    stuffedMsg.add(EOP) // add end of packet identifier
-
-    return stuffedMsg.toByteArray()
-}
-
-/***************************************************************************************************
  * Constructs a connection status ping request.
  *
  * GET (0x01), System/Status (0x00), ID 0x02, payload size 0.
