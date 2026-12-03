@@ -313,11 +313,9 @@ class DeviceDashboardViewModel(): ViewModel()
 
     fun requestDashboardInfo() = viewModelScope.launch()
     {
-        println("Sending Request To Out Channel")
         XDevMessageBroker.outChannel.send(
             XDevMessageBroker.constructParameterlessRequest(
                 OutCommands.OUTCMD_DEVICE_DASHBOARD_DATA_ENABLE.id))
-        println("Sending Request To Out Channel")
         XDevMessageBroker.outChannel.send(
             XDevMessageBroker.constructParameterlessRequest(
                 OutCommands.OUTCMD_REQUEST_ENV_THRESHOLDS.id))

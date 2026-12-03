@@ -83,7 +83,7 @@ enum class Category(val value: Int) {
 
 // Message IDs belonging to the Settings category
 enum class SettingsId(val value: Int) {
-    ENV_THRESHOLDS(0x01)
+    ENV_THRESHOLDS(0x00)
 }
 
 // IDs are scoped per category, so each category gets its own enum
@@ -96,7 +96,7 @@ enum class SystemId(val value: Int) {
 
 enum class SensorReadingsId(val value: Int)
 {
-    PERIODIC_ENV_UPDATES_DATA(0x01)
+    PERIODIC_ENV_UPDATES_DATA(0x00)
 }
 
 
@@ -463,9 +463,13 @@ fun payloadSizeBytes(size: Int): List<Byte> =
     )
 
 fun ConstructDeviceConnectionStatusPacket(status: Byte): List<Byte> {
-    val tmpBuf = mutableListOf<Byte>()
-    tmpBuf.addAll(0, IntToList(CrossDevicePackets.XDEVMSG_CONNECT_STATUS.id))
-    tmpBuf.add(status)
+    val payload = mutableListOf<Byte>()
+    payload.add(status)
 
-    return tmpBuf
+    return buildFramedPacket(
+        MessageType.RESPONSE,
+        Category.SYSTEM_STATUS,
+        SystemId.CONNECTION_PING.value,
+        payload.toByteArray()
+    ).toList()
 }

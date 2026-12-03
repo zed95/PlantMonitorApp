@@ -278,12 +278,21 @@ object SocketManager: ViewModel()
             {
                 // Device sent ping response
                 if(byteBuf[PacketByteId.CATEGORY.index].toInt() == Category.SYSTEM_STATUS.value &&
-                    byteBuf[PacketByteId.CMD_ID.index].toInt() == SystemId.CONNECTION_PING.value)
+                    byteBuf[PacketByteId.CMD_ID.index].toInt() == SystemId.CONNECTION_PING.value &&
+                    byteBuf[PacketByteId.MESSAGE_TYPE.index].toInt() == MessageType.RESPONSE.value
+                )
                 {
                     pingResponse.trySend(Unit)
+                    // TODO - The only way to ensure that ping was received is to check each packet here. Needs improving in the future
+                    XDevMessageBroker.inChannel.send(ConstructDeviceConnectionStatusPacket(
+                        DeviceConnectionSts.CONNECTED.code
+                    ).toMutableList())
                 }
-                println("Sending Packet To In Channel")
-                XDevMessageBroker.inChannel.send(byteBuf.toMutableList())
+                else
+                {
+                    println("Sending Packet To In Channel")
+                    XDevMessageBroker.inChannel.send(byteBuf.toMutableList())
+                }
             }
         }
     }
