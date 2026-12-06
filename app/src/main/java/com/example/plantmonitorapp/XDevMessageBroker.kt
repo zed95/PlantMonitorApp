@@ -75,7 +75,8 @@ enum class OutCommands(val id: Int)
 {
     OUTCMD_DEVICE_DASHBOARD_DATA_ENABLE(0),
     OUTCMD_DEVICE_DASHBOARD_DATA_DISABLE(1),
-    OUTCMD_REQUEST_ENV_THRESHOLDS(2);
+    OUTCMD_REQUEST_ENV_THRESHOLDS(2),
+    OUTCMD_REQUEST_TEMP_SETTINGS(3);
 
     companion object {
         private val map = OutCommands.entries.associateBy { it.id }
@@ -131,6 +132,11 @@ sealed class BrokerMessage
                                       val maxThImp: UShort,
                                       val minThAct: UShort,
                                       val minThImp: UShort) : BrokerMessage()
+
+    data class TempSettings(val maxThAct: Float,
+                            val maxThImp: Float,
+                            val minThAct: Float,
+                            val minThImp: Float) : BrokerMessage()
 
     data class DeviceConnectionStatus(val status: DeviceConnectionSts?) : BrokerMessage()
 
@@ -223,6 +229,11 @@ object XDevMessageBroker
                     SocketManager.txPacketCh.send(ConstructEnvThresholdsRequest().toMutableList())
                 }
 
+                OutCommands.OUTCMD_REQUEST_TEMP_SETTINGS ->
+                {
+                    SocketManager.txPacketCh.send(ConstructTempSettingsRequest().toMutableList())
+                }
+
                 else -> {}
             }
         }
@@ -243,6 +254,11 @@ object XDevMessageBroker
      **************************************************************************************************/
     private suspend fun processIncoming() {
         for (packet in inChannel) {
+
+            println("Message Type: ${packet[PacketByteId.MESSAGE_TYPE.index]}")
+            println("Category: ${packet[PacketByteId.CATEGORY.index]}")
+            println("ID: ${packet[PacketByteId.CMD_ID.index]}")
+
             when(packet[PacketByteId.MESSAGE_TYPE.index])
             {
                 MessageType.RESPONSE.value.toByte(),
@@ -301,6 +317,7 @@ object XDevMessageBroker
         when(packet[PacketByteId.CMD_ID.index])
         {
             SettingsId.ENV_THRESHOLDS.value.toByte() -> {unpackEnvThresholds(packet)}
+            SettingsId.TEMP_SETTINGS.value.toByte() -> {unpackTempSettings(packet)}
         }
     }
 
@@ -416,6 +433,34 @@ object XDevMessageBroker
             minThAct = bytesToUshort(msg, 63),
             minThImp = bytesToUshort(msg, 67))
         _messages.emit(soilMoisture2Thresholds)
+    }
+
+    /***************************************************************************************************
+     * Unpacks temperature settings from a received packet and publishes the
+     * decoded values to the message stream.
+     *
+     * The packet payload is expected to contain:
+     * - Upper temperature action trigger threshold.
+     * - Upper temperature action impede threshold.
+     * - Lower temperature action trigger threshold.
+     * - Lower temperature action impede threshold.
+     *
+     * All values are decoded as floating-point numbers.
+     *
+     * Note: This function assumes that `msg` contains a valid temperature
+     * settings packet and that all expected fields are present at their
+     * protocol-defined byte offsets.
+     *
+     * @param msg The packet containing encoded temperature settings data.
+     **************************************************************************************************/
+    suspend fun unpackTempSettings(msg: MutableList<Byte>)
+    {
+        val tempSettings = BrokerMessage.TempSettings(
+            maxThAct = bytesToFloat(msg, PacketByteId.PAYLOAD.index),
+            maxThImp = bytesToFloat(msg, 11),
+            minThAct = bytesToFloat(msg, 15),
+            minThImp = bytesToFloat(msg, 19))
+        _messages.emit(tempSettings)
     }
 
     /***************************************************************************************************

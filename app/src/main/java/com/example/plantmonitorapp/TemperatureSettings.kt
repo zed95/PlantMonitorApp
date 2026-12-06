@@ -21,12 +21,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.plantmonitorapp.ui.theme.BackgroundGrey
 import com.example.plantmonitorapp.ui.theme.CustomSilver
 import com.example.plantmonitorapp.ui.theme.ElevatedGrey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 private val SettingsRed = Color(0xFFE53935)
 
@@ -46,6 +48,12 @@ private fun isValidFloatingPointInput(input: String): Boolean =
 @Composable
 fun TemperatureSettingsScreen(tempSettingsViewModel: TemperatureSettingsViewModel = viewModel()
 ) {
+    LaunchedEffect(Unit)
+    {
+        tempSettingsViewModel.initialise()
+        tempSettingsViewModel.requestSettings()
+    }
+
     val lowerActivationTh by tempSettingsViewModel.lowerActivationTh.collectAsStateWithLifecycle()
     val lowerDeactivationTh by tempSettingsViewModel.lowerDeactivationTh.collectAsStateWithLifecycle()
     val upperActivationTh by tempSettingsViewModel.upperActivationTh.collectAsStateWithLifecycle()
@@ -229,6 +237,7 @@ fun SectionDivider(
 
 class TemperatureSettingsViewModel(): ViewModel()
 {
+    private var initialised = false
     private val _lowerActivationTh = MutableStateFlow("0.0")
     val lowerActivationTh = _lowerActivationTh.asStateFlow()
     private val _lowerDeactivationTh = MutableStateFlow("0.0")
@@ -237,6 +246,31 @@ class TemperatureSettingsViewModel(): ViewModel()
     val upperActivationTh = _upperActivationTh.asStateFlow()
     private val _upperDectivationTh = MutableStateFlow("0.0")
     val upperDectivationTh = _upperDectivationTh.asStateFlow()
+
+    fun initialise() = viewModelScope.launch()
+    {
+        if (!initialised) {
+            initialised = true
+            XDevMessageBroker.messages.collect { msg ->
+                when (msg) {
+                    is BrokerMessage.TempSettings -> {
+                        updateUpperActivationTh(msg.maxThAct.toString())
+                        updateUpperDeactivationTh(msg.maxThImp.toString())
+                        updateLowerActivationTh(msg.minThAct.toString())
+                        updateLowerDeactivationTh(msg.minThImp.toString())
+                    }
+                    else -> Unit
+                }
+            }
+        }
+    }
+
+    fun requestSettings() = viewModelScope.launch()
+    {
+        XDevMessageBroker.outChannel.send(
+            XDevMessageBroker.constructParameterlessRequest(
+                OutCommands.OUTCMD_REQUEST_TEMP_SETTINGS.id))
+    }
 
     fun updateLowerActivationTh(strFloat: String)
     {

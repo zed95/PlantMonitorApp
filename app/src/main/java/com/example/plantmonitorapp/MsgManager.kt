@@ -83,7 +83,8 @@ enum class Category(val value: Int) {
 
 // Message IDs belonging to the Settings category
 enum class SettingsId(val value: Int) {
-    ENV_THRESHOLDS(0x00)
+    ENV_THRESHOLDS(0x00),
+    TEMP_SETTINGS(0x01)
 }
 
 // IDs are scoped per category, so each category gets its own enum
@@ -432,6 +433,28 @@ fun ConstructEnvThresholdsRequest(): ByteArray
 }
 
 /***************************************************************************************************
+ * Constructs a GET request for the temperature settings.
+ *
+ * Packet layout (before stuffing / framing):
+ *   [Message Type 1][Category 1][ID 1][Payload Size 4][Payload N][Checksum 1]
+ *
+ * For this request: GET (0x00), Settings (0x02), ID 0x01, payload size 0 (no payload).
+ * Payload size counts only the payload, not the checksum byte.
+ *
+ * After assembly, byte stuffing is applied, then SOP and EOP are added.
+ *
+ * @return A fully stuffed and framed byte array ready for transmission.
+ **************************************************************************************************/
+fun ConstructTempSettingsRequest(): ByteArray
+{
+    return buildFramedPacket(
+        MessageType.GET,
+        Category.SETTINGS,
+        SettingsId.TEMP_SETTINGS.value
+    )
+}
+
+/***************************************************************************************************
  * Converts a 32-bit integer into a list of 4 bytes in little-endian order.
  *
  * The least significant byte is placed first in the resulting list and the
@@ -463,13 +486,11 @@ fun payloadSizeBytes(size: Int): List<Byte> =
     )
 
 fun ConstructDeviceConnectionStatusPacket(status: Byte): List<Byte> {
-    val payload = mutableListOf<Byte>()
-    payload.add(status)
-
-    return buildFramedPacket(
-        MessageType.RESPONSE,
-        Category.SYSTEM_STATUS,
-        SystemId.CONNECTION_PING.value,
-        payload.toByteArray()
-    ).toList()
+    val statusPacket = mutableListOf<Byte>()
+    statusPacket.add(MessageType.RESPONSE.value.toByte())
+    statusPacket.add(Category.SYSTEM_STATUS.value.toByte())
+    statusPacket.add(SystemId.CONNECTION_PING.value.toByte())
+    statusPacket.addAll(payloadSizeBytes(1))
+    statusPacket.add(status)
+    return statusPacket.toList()
 }
