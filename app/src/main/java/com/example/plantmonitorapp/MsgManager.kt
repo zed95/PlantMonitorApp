@@ -455,6 +455,31 @@ fun ConstructTempSettingsRequest(): ByteArray
 }
 
 /***************************************************************************************************
+ * Constructs a SET_ACK request to update the temperature settings.
+ *
+ * Packet layout (before stuffing / framing):
+ *   [Message Type 1][Category 1][ID 1][Payload Size 4][Payload N][Checksum 1]
+ *
+ * For this request: SET_ACK (0x02), Settings (0x02), ID 0x01, payload size 16.
+ * Payload: upper trigger, upper impede, lower trigger, lower impede thresholds (4 byte floats).
+ * The device replies with a SET_ACK_RESPONSE once the settings were applied.
+ *
+ * After assembly, byte stuffing is applied, then SOP and EOP are added.
+ *
+ * @param payload The 16 payload bytes holding the four thresholds.
+ * @return A fully stuffed and framed byte array ready for transmission.
+ **************************************************************************************************/
+fun ConstructSetTempSettings(payload: List<Byte>): ByteArray
+{
+    return buildFramedPacket(
+        MessageType.SET_ACK,
+        Category.SETTINGS,
+        SettingsId.TEMP_SETTINGS.value,
+        payload.toByteArray()
+    )
+}
+
+/***************************************************************************************************
  * Converts a 32-bit integer into a list of 4 bytes in little-endian order.
  *
  * The least significant byte is placed first in the resulting list and the
@@ -474,6 +499,15 @@ fun IntToList(intVal: Int): List<Byte>
                      .putInt(intVal)
                      .array()
                      .toList()
+}
+
+fun floatToList(value: Float): List<Byte> {
+    return ByteBuffer
+        .allocate(4)
+        .order(ByteOrder.LITTLE_ENDIAN)
+        .putFloat(value)
+        .array()
+        .toList()
 }
 
 /** Encodes a payload size as 4 bytes. Little endian assumed. */

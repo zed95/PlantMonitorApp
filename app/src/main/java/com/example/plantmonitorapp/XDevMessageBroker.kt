@@ -76,7 +76,8 @@ enum class OutCommands(val id: Int)
     OUTCMD_DEVICE_DASHBOARD_DATA_ENABLE(0),
     OUTCMD_DEVICE_DASHBOARD_DATA_DISABLE(1),
     OUTCMD_REQUEST_ENV_THRESHOLDS(2),
-    OUTCMD_REQUEST_TEMP_SETTINGS(3);
+    OUTCMD_REQUEST_TEMP_SETTINGS(3),
+    OUTCMD_SET_TEMP_SETTINGS(4);
 
     companion object {
         private val map = OutCommands.entries.associateBy { it.id }
@@ -137,6 +138,8 @@ sealed class BrokerMessage
                             val maxThImp: Float,
                             val minThAct: Float,
                             val minThImp: Float) : BrokerMessage()
+
+    object TempSettingsSetAck : BrokerMessage()
 
     data class DeviceConnectionStatus(val status: DeviceConnectionSts?) : BrokerMessage()
 
@@ -234,6 +237,13 @@ object XDevMessageBroker
                     SocketManager.txPacketCh.send(ConstructTempSettingsRequest().toMutableList())
                 }
 
+                OutCommands.OUTCMD_SET_TEMP_SETTINGS ->
+                {
+                    // bytes after the 4 byte command id are the payload
+                    SocketManager.txPacketCh.send(
+                        ConstructSetTempSettings(packet.subList(4, packet.size)).toMutableList())
+                }
+
                 else -> {}
             }
         }
@@ -317,7 +327,16 @@ object XDevMessageBroker
         when(packet[PacketByteId.CMD_ID.index])
         {
             SettingsId.ENV_THRESHOLDS.value.toByte() -> {unpackEnvThresholds(packet)}
-            SettingsId.TEMP_SETTINGS.value.toByte() -> {unpackTempSettings(packet)}
+            SettingsId.TEMP_SETTINGS.value.toByte() -> {
+                if(packet[PacketByteId.MESSAGE_TYPE.index] == MessageType.SET_ACK_RESPONSE.value.toByte())
+                {
+                    _messages.emit(BrokerMessage.TempSettingsSetAck)
+                }
+                else
+                {
+                    unpackTempSettings(packet)
+                }
+            }
         }
     }
 

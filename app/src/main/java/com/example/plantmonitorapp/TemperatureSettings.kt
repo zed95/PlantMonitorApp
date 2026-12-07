@@ -152,7 +152,7 @@ fun TemperatureSettingsScreen(tempSettingsViewModel: TemperatureSettingsViewMode
                             icon = { Icon(Icons.Filled.ArrowCircleRight,
                                           "Extended floating action button.",
                                             tint = Color.Black) },
-                            onClick = { Unit },
+                            onClick = { tempSettingsViewModel.updateSettings() },
                         )
                     }
                 }
@@ -270,6 +270,17 @@ class TemperatureSettingsViewModel(): ViewModel()
         XDevMessageBroker.outChannel.send(
             XDevMessageBroker.constructParameterlessRequest(
                 OutCommands.OUTCMD_REQUEST_TEMP_SETTINGS.id))
+    }
+
+    fun updateSettings() = viewModelScope.launch()
+    {
+        val request = mutableListOf<Byte>()
+        request.addAll(0, IntToList(OutCommands.OUTCMD_SET_TEMP_SETTINGS.id))
+        request.addAll(floatToList(_upperActivationTh.value.toFloat()))
+        request.addAll(floatToList(_upperDectivationTh.value.toFloat()))
+        request.addAll(floatToList(_lowerActivationTh.value.toFloat()))
+        request.addAll(floatToList(_lowerDeactivationTh.value.toFloat()))
+        XDevMessageBroker.outChannel.send(request)
     }
 
     fun updateLowerActivationTh(strFloat: String)
