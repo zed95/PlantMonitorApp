@@ -1,5 +1,6 @@
 package com.example.plantmonitorapp
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -11,6 +12,7 @@ import androidx.compose.material.icons.filled.ArrowCircleRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -26,9 +28,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.plantmonitorapp.ui.theme.BackgroundGrey
 import com.example.plantmonitorapp.ui.theme.CustomSilver
 import com.example.plantmonitorapp.ui.theme.ElevatedGrey
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private val SettingsRed = Color(0xFFE53935)
 
@@ -58,6 +64,23 @@ fun TemperatureSettingsScreen(tempSettingsViewModel: TemperatureSettingsViewMode
     val lowerDeactivationTh by tempSettingsViewModel.lowerDeactivationTh.collectAsStateWithLifecycle()
     val upperActivationTh by tempSettingsViewModel.upperActivationTh.collectAsStateWithLifecycle()
     val upperDeactivationTh by tempSettingsViewModel.upperDectivationTh.collectAsStateWithLifecycle()
+    val waitingForSetAck by tempSettingsViewModel.waitingForSetAck.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    // One-time Toasts
+    LaunchedEffect(Unit)
+    {
+        tempSettingsViewModel.setResult.collect { success ->
+            if (success)
+            {
+                Toast.makeText(context, "Settings updated", Toast.LENGTH_LONG).show()
+            }
+            else
+            {
+                Toast.makeText(context, "Settings update failed", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -146,13 +169,33 @@ fun TemperatureSettingsScreen(tempSettingsViewModel: TemperatureSettingsViewMode
                     ) {
                         ExtendedFloatingActionButton(
                             elevation = FloatingActionButtonDefaults.elevation(10.dp),
-                            containerColor = CustomSilver,
+                            containerColor = if (waitingForSetAck) Color.Gray else CustomSilver,
                             text = { Text(text = "Update",
                                           color = Color.Black) },
-                            icon = { Icon(Icons.Filled.ArrowCircleRight,
-                                          "Extended floating action button.",
-                                            tint = Color.Black) },
-                            onClick = { tempSettingsViewModel.updateSettings() },
+                            icon = {
+                                if (waitingForSetAck)
+                                {
+                                    // spinner while waiting for the set ack
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(24.dp),
+                                        color = Color.Black,
+                                        strokeWidth = 2.dp
+                                    )
+                                }
+                                else
+                                {
+                                    Icon(Icons.Filled.ArrowCircleRight,
+                                         "Extended floating action button.",
+                                         tint = Color.Black)
+                                }
+                            },
+                            // FAB has no enabled parameter so ignore presses while waiting
+                            onClick = {
+                                if (!waitingForSetAck)
+                                {
+                                    tempSettingsViewModel.updateSettings()
+                                }
+                            },
                         )
                     }
                 }
@@ -246,6 +289,11 @@ class TemperatureSettingsViewModel(): ViewModel()
     val upperActivationTh = _upperActivationTh.asStateFlow()
     private val _upperDectivationTh = MutableStateFlow("0.0")
     val upperDectivationTh = _upperDectivationTh.asStateFlow()
+    private val _waitingForSetAck = MutableStateFlow(false)
+    val waitingForSetAck = _waitingForSetAck.asStateFlow()
+    private val _setResult = MutableSharedFlow<Boolean>()
+    val setResult = _setResult.asSharedFlow()
+    private var setAckSignal = CompletableDeferred<Unit>()
 
     fun initialise() = viewModelScope.launch()
     {
@@ -258,6 +306,11 @@ class TemperatureSettingsViewModel(): ViewModel()
                         updateUpperDeactivationTh(msg.maxThImp.toString())
                         updateLowerActivationTh(msg.minThAct.toString())
                         updateLowerDeactivationTh(msg.minThImp.toString())
+                    }
+
+                    is BrokerMessage.TempSettingsSetAck ->
+                    {
+                        setAckSignal.complete(Unit)
                     }
                     else -> Unit
                 }
@@ -280,7 +333,18 @@ class TemperatureSettingsViewModel(): ViewModel()
         request.addAll(floatToList(_upperDectivationTh.value.toFloat()))
         request.addAll(floatToList(_lowerActivationTh.value.toFloat()))
         request.addAll(floatToList(_lowerDeactivationTh.value.toFloat()))
+
+        _waitingForSetAck.value = true
+        setAckSignal = CompletableDeferred()    // reset ack signal
         XDevMessageBroker.outChannel.send(request)
+
+        val success = withTimeoutOrNull(10_000) { // 10 seconds
+            setAckSignal.await()
+            return@withTimeoutOrNull true
+        } ?: false
+
+        _waitingForSetAck.value = false
+        _setResult.emit(success)
     }
 
     fun updateLowerActivationTh(strFloat: String)
