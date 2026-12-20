@@ -46,6 +46,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -341,11 +343,15 @@ fun InfoDialog(
             {
                 TextButton(onClick = { onConfirmation() }
                 ) {
-                    Text("Ok")
+                    Text("Ok", color = CustomGold)
                 }
             }
 
-        }
+        },
+        containerColor = ElevatedGrey,
+        iconContentColor = CustomGold,
+        titleContentColor = CustomSilver,
+        textContentColor = CustomSilver
     )
 }
 
@@ -358,10 +364,12 @@ fun LoadingDialog(message: String)
             .fillMaxWidth()
             .height(350.dp)
             .padding(25.dp),
-            shape = RoundedCornerShape(16.dp))
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = ElevatedGrey))
         {
             Text (
                 text = message,
+                color = CustomSilver,
                 textAlign = TextAlign.Center,
             )
 
@@ -370,8 +378,8 @@ fun LoadingDialog(message: String)
                 modifier = Modifier
                     .width(32.dp)
                     .align(Alignment.CenterHorizontally),
-                color = MaterialTheme.colorScheme.secondary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                color = CustomGold,
+                trackColor = BackgroundGrey,
             )
 
         }
@@ -392,11 +400,13 @@ fun CredentialsDialog(onDismissRequest: () -> Unit,
             .fillMaxWidth()
             .height(350.dp)
             .padding(25.dp),
-            shape = RoundedCornerShape(16.dp))
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = ElevatedGrey))
         {
 
             Text (
                 text = "Connect plant monitor to WiFi network" ,
+                color = CustomSilver,
                 textAlign = TextAlign.Center,
             )
 
@@ -406,13 +416,13 @@ fun CredentialsDialog(onDismissRequest: () -> Unit,
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End)
             {
                 TextButton(onClick = {onDismissRequest()}) {
-                    Text("Cancel")
+                    Text("Cancel", color = CustomGold)
                 }
 
                 TextButton(onClick = { onConfirmation(ssid, password)
                     show = true}
                 ) {
-                    Text("Submit")
+                    Text("Submit", color = CustomGold)
                 }
             }
 
@@ -423,8 +433,8 @@ fun CredentialsDialog(onDismissRequest: () -> Unit,
                     modifier = Modifier
                         .width(32.dp)
                         .align(Alignment.CenterHorizontally),
-                    color = MaterialTheme.colorScheme.secondary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    color = CustomGold,
+                    trackColor = BackgroundGrey,
                 )
             }
 
@@ -450,7 +460,19 @@ fun PasswordInput(password: String, onPasswordChange: (String) -> Unit)
             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                 Icon(imageVector = image, contentDescription = "Toggle password visibility")
             }
-        }
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = CustomSilver,
+            unfocusedTextColor = CustomSilver,
+            focusedBorderColor = CustomSilver,
+            unfocusedBorderColor = CustomSilver,
+            focusedLabelColor = CustomSilver,
+            unfocusedLabelColor = CustomSilver,
+            focusedTrailingIconColor = CustomSilver,
+            unfocusedTrailingIconColor = CustomSilver,
+            cursorColor = CustomSilver,
+            selectionColors = TextSelectionColors(handleColor = CustomGold, backgroundColor = CustomGold.copy(alpha = 0.4f))
+        )
     )
 }
 
@@ -460,7 +482,17 @@ fun SsidInput(ssid: String, onSsidChange: (String) -> Unit)
     OutlinedTextField(
         value = ssid,
         onValueChange = { onSsidChange(it) },
-        label = { Text("SSID") }
+        label = { Text("SSID") },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = CustomSilver,
+            unfocusedTextColor = CustomSilver,
+            focusedBorderColor = CustomSilver,
+            unfocusedBorderColor = CustomSilver,
+            focusedLabelColor = CustomSilver,
+            unfocusedLabelColor = CustomSilver,
+            cursorColor = CustomSilver,
+            selectionColors = TextSelectionColors(handleColor = CustomGold, backgroundColor = CustomGold.copy(alpha = 0.4f))
+        )
     )
 }
 
@@ -491,7 +523,7 @@ fun ConfirmChoiceDialog(
                     onConfirmation()
                 }
             ) {
-                Text("Confirm")
+                Text("Confirm", color = CustomGold)
             }
         },
         dismissButton = {
@@ -500,9 +532,13 @@ fun ConfirmChoiceDialog(
                     onDismissRequest()
                 }
             ) {
-                Text("Dismiss")
+                Text("Dismiss", color = CustomGold)
             }
-        }
+        },
+        containerColor = ElevatedGrey,
+        iconContentColor = CustomGold,
+        titleContentColor = CustomSilver,
+        textContentColor = CustomSilver
     )
 }
 
@@ -712,7 +748,7 @@ fun DeviceSelectionScreen(viewModel: BluetoothViewModel,
 
                         Text(
                             text = "Connecting...",
-                            color = Color.White,
+                            color = CustomSilver,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.SemiBold
                         )
