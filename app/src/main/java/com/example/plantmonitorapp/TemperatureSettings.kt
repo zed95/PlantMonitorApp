@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowCircleRight
@@ -26,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.plantmonitorapp.ui.theme.BackgroundGrey
+import com.example.plantmonitorapp.ui.theme.CustomGold
 import com.example.plantmonitorapp.ui.theme.CustomSilver
 import com.example.plantmonitorapp.ui.theme.ElevatedGrey
 import kotlinx.coroutines.CompletableDeferred
@@ -223,9 +225,12 @@ private fun TemperatureField(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             shape = RoundedCornerShape(4.dp),
             colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = CustomSilver,
+                unfocusedTextColor = CustomSilver,
                 focusedBorderColor = CustomSilver,
                 unfocusedBorderColor = CustomSilver,
-                cursorColor = CustomSilver
+                cursorColor = CustomSilver,
+                selectionColors = TextSelectionColors(handleColor = CustomGold, backgroundColor = CustomGold.copy(alpha = 0.4f))
             ),
             modifier = Modifier.fillMaxWidth()
         )

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,6 +41,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.plantmonitorapp.ui.theme.BackgroundGrey
+import com.example.plantmonitorapp.ui.theme.CustomGold
 import com.example.plantmonitorapp.ui.theme.CustomSilver
 import com.example.plantmonitorapp.ui.theme.ElevatedGrey
 
@@ -180,11 +182,16 @@ fun AlertDisconnect(connectionViewModel: ConnectionViewModel)
             Button(
                 onClick = {
                     connectionViewModel.clearDisconnectState()
-                }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = CustomSilver,
+                                                     contentColor = Color.Black)
             ) {
                 Text("OK")
             }
-        }
+        },
+        containerColor = ElevatedGrey,
+        titleContentColor = CustomSilver,
+        textContentColor = CustomSilver
     )
 }
 
@@ -205,11 +212,16 @@ fun AlertFailedToConnect(connectionViewModel: ConnectionViewModel)
             Button(
                 onClick = {
                     connectionViewModel.clearDisconnectState()
-                }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = CustomSilver,
+                                                     contentColor = Color.Black)
             ) {
                 Text("OK")
             }
-        }
+        },
+        containerColor = ElevatedGrey,
+        titleContentColor = CustomSilver,
+        textContentColor = CustomSilver
     )
 }
 
@@ -217,14 +229,14 @@ fun AlertFailedToConnect(connectionViewModel: ConnectionViewModel)
 fun ConnectingDialog()
 {
     Dialog(onDismissRequest = {}) {
-        Card {
+        Card(colors = CardDefaults.cardColors(containerColor = ElevatedGrey)) {
             Column(
                 modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(color = CustomGold)
                 Spacer(Modifier.height(16.dp))
-                Text("Connecting...")
+                Text("Connecting...", color = CustomSilver)
             }
         }
     }

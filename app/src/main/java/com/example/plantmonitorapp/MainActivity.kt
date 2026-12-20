@@ -40,12 +40,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -341,11 +347,15 @@ fun InfoDialog(
             {
                 TextButton(onClick = { onConfirmation() }
                 ) {
-                    Text("Ok")
+                    Text("Ok", color = CustomGold)
                 }
             }
 
-        }
+        },
+        containerColor = ElevatedGrey,
+        iconContentColor = CustomGold,
+        titleContentColor = CustomSilver,
+        textContentColor = CustomSilver
     )
 }
 
@@ -358,10 +368,12 @@ fun LoadingDialog(message: String)
             .fillMaxWidth()
             .height(350.dp)
             .padding(25.dp),
-            shape = RoundedCornerShape(16.dp))
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = ElevatedGrey))
         {
             Text (
                 text = message,
+                color = CustomSilver,
                 textAlign = TextAlign.Center,
             )
 
@@ -370,8 +382,8 @@ fun LoadingDialog(message: String)
                 modifier = Modifier
                     .width(32.dp)
                     .align(Alignment.CenterHorizontally),
-                color = MaterialTheme.colorScheme.secondary,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                color = CustomGold,
+                trackColor = BackgroundGrey,
             )
 
         }
@@ -390,29 +402,45 @@ fun CredentialsDialog(onDismissRequest: () -> Unit,
     {
         Card(modifier = Modifier
             .fillMaxWidth()
-            .height(350.dp)
             .padding(25.dp),
-            shape = RoundedCornerShape(16.dp))
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = ElevatedGrey))
         {
-
-            Text (
-                text = "Connect plant monitor to WiFi network" ,
-                textAlign = TextAlign.Center,
-            )
-
-            SsidInput(ssid) { ssid = it }
-            PasswordInput(password) { password = it }
-            
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End)
+            Column(modifier = Modifier.padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp))
             {
-                TextButton(onClick = {onDismissRequest()}) {
-                    Text("Cancel")
-                }
+                Text (
+                    text = "Connect to WiFi" ,
+                    color = CustomSilver,
+                    style = MaterialTheme.typography.titleLarge,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                TextButton(onClick = { onConfirmation(ssid, password)
-                    show = true}
-                ) {
-                    Text("Submit")
+                Text (
+                    text = "Enter the details of the network your plant monitor should join" ,
+                    color = CustomSilver,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                SsidInput(ssid) { ssid = it }
+                PasswordInput(password) { password = it }
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End)
+                {
+                    TextButton(onClick = {onDismissRequest()}) {
+                        Text("Cancel", color = CustomGold)
+                    }
+
+                    Button(onClick = { onConfirmation(ssid, password)
+                        show = true},
+                        colors = ButtonDefaults.buttonColors(containerColor = CustomGold,
+                                                             contentColor = Color.Black)
+                    ) {
+                        Text("Submit")
+                    }
                 }
             }
 
@@ -423,8 +451,8 @@ fun CredentialsDialog(onDismissRequest: () -> Unit,
                     modifier = Modifier
                         .width(32.dp)
                         .align(Alignment.CenterHorizontally),
-                    color = MaterialTheme.colorScheme.secondary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    color = CustomGold,
+                    trackColor = BackgroundGrey,
                 )
             }
 
@@ -441,6 +469,8 @@ fun PasswordInput(password: String, onPasswordChange: (String) -> Unit)
         value = password,
         onValueChange = { onPasswordChange(it)},
         label = { Text("Password") },
+        leadingIcon = { Icon(imageVector = Icons.Default.Lock, contentDescription = null) },
+        modifier = Modifier.fillMaxWidth(),
         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
         trailingIcon = {
             val image = if (passwordVisible)
@@ -450,7 +480,21 @@ fun PasswordInput(password: String, onPasswordChange: (String) -> Unit)
             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                 Icon(imageVector = image, contentDescription = "Toggle password visibility")
             }
-        }
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = CustomSilver,
+            unfocusedTextColor = CustomSilver,
+            focusedBorderColor = CustomSilver,
+            unfocusedBorderColor = CustomSilver,
+            focusedLabelColor = CustomSilver,
+            unfocusedLabelColor = CustomSilver,
+            focusedLeadingIconColor = CustomSilver,
+            unfocusedLeadingIconColor = CustomSilver,
+            focusedTrailingIconColor = CustomSilver,
+            unfocusedTrailingIconColor = CustomSilver,
+            cursorColor = CustomSilver,
+            selectionColors = TextSelectionColors(handleColor = CustomGold, backgroundColor = CustomGold.copy(alpha = 0.4f))
+        )
     )
 }
 
@@ -460,7 +504,21 @@ fun SsidInput(ssid: String, onSsidChange: (String) -> Unit)
     OutlinedTextField(
         value = ssid,
         onValueChange = { onSsidChange(it) },
-        label = { Text("SSID") }
+        label = { Text("SSID") },
+        leadingIcon = { Icon(imageVector = Icons.Default.Wifi, contentDescription = null) },
+        modifier = Modifier.fillMaxWidth(),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = CustomSilver,
+            unfocusedTextColor = CustomSilver,
+            focusedBorderColor = CustomSilver,
+            unfocusedBorderColor = CustomSilver,
+            focusedLabelColor = CustomSilver,
+            unfocusedLabelColor = CustomSilver,
+            focusedLeadingIconColor = CustomSilver,
+            unfocusedLeadingIconColor = CustomSilver,
+            cursorColor = CustomSilver,
+            selectionColors = TextSelectionColors(handleColor = CustomGold, backgroundColor = CustomGold.copy(alpha = 0.4f))
+        )
     )
 }
 
@@ -491,7 +549,7 @@ fun ConfirmChoiceDialog(
                     onConfirmation()
                 }
             ) {
-                Text("Confirm")
+                Text("Confirm", color = CustomGold)
             }
         },
         dismissButton = {
@@ -500,9 +558,13 @@ fun ConfirmChoiceDialog(
                     onDismissRequest()
                 }
             ) {
-                Text("Dismiss")
+                Text("Dismiss", color = CustomGold)
             }
-        }
+        },
+        containerColor = ElevatedGrey,
+        iconContentColor = CustomGold,
+        titleContentColor = CustomSilver,
+        textContentColor = CustomSilver
     )
 }
 
@@ -712,7 +774,7 @@ fun DeviceSelectionScreen(viewModel: BluetoothViewModel,
 
                         Text(
                             text = "Connecting...",
-                            color = Color.White,
+                            color = CustomSilver,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.SemiBold
                         )
