@@ -2,23 +2,21 @@ package com.example.plantmonitorapp
 
 import android.net.nsd.NsdServiceInfo
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
-import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -27,6 +25,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -34,8 +33,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,6 +57,8 @@ fun DeviceConnectionStatusBar(deviceName: String,
         modifier = Modifier
             .fillMaxWidth()
             .background(BackgroundGrey)
+            .statusBarsPadding()
+            .padding(start = 8.dp, end = 8.dp, top = 8.dp)
     ) {
         println("Receiving Status: ${connectionSts.value}")
         TopPanel(deviceName, connectionSts.value)
@@ -78,35 +80,63 @@ fun TopPanel(deviceName: String, connectionSts: DeviceConnectionSts)
 {
     ElevatedCard(
         shape = RoundedCornerShape(10.dp),
-        elevation = CardDefaults.cardElevation(10.dp),
-        modifier = Modifier
-            .fillMaxWidth(1.0f)
-            .heightIn(min = 100.dp, max = 100.dp) // Maximum height
+        elevation = CardDefaults.cardElevation(2.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = ElevatedGrey),
+        modifier = Modifier.fillMaxWidth(1.0f)
     )
     {
-        Box(
-            modifier = Modifier
+        Row(modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight()
-                .background(ElevatedGrey),   // optional spacing from the top
-
-        )
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically)
         {
-            Row(modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 40.dp),
-                horizontalArrangement = Arrangement.Center)
-            {
+            Text(text = deviceName,
+                color = CustomSilver,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
 
-                Text(text = deviceName,
-                    color = CustomSilver,
-                    fontSize = 40.sp
-                )
+            TopPanelDevConnectStsIcon(connectionSts)
 
-                TopPanelDevConnectStsIcon(connectionSts)
-            }
+            Spacer(modifier = Modifier.width(8.dp))
+
+            TopPanelDevConnectStsText(connectionSts)
         }
     }
+}
+
+@Composable
+fun TopPanelDevConnectStsText(connectionSts: DeviceConnectionSts)
+{
+    Text(
+        text =
+            when(connectionSts)
+            {
+                DeviceConnectionSts.CONNECTED ->
+                {
+                    "Connected"
+                }
+
+                DeviceConnectionSts.UNKNOWN,
+                DeviceConnectionSts.RECONNECTING,
+                DeviceConnectionSts.CONNECTING ->
+                {
+                    "Connecting..."
+                }
+
+                DeviceConnectionSts.FAILED_TO_CONNECT,
+                DeviceConnectionSts.NOT_CONNECTED,
+                DeviceConnectionSts.DISCONNECTED ->
+                {
+                    "Disconnected"
+                }
+            },
+        color = CustomSilver,
+        style = MaterialTheme.typography.bodyMedium
+    )
 }
 
 @Composable
@@ -118,14 +148,14 @@ fun TopPanelDevConnectStsIcon(connectionSts: DeviceConnectionSts)
             {
                 DeviceConnectionSts.CONNECTED ->
                 {
-                    Icons.Outlined.Wifi
+                    Icons.Filled.Wifi
                 }
 
                 DeviceConnectionSts.UNKNOWN,
                 DeviceConnectionSts.RECONNECTING,
                 DeviceConnectionSts.CONNECTING ->
                 {
-                    Icons.Filled.Wifi
+                    Icons.Filled.Sync
                 }
 
                 DeviceConnectionSts.FAILED_TO_CONNECT,
@@ -137,31 +167,30 @@ fun TopPanelDevConnectStsIcon(connectionSts: DeviceConnectionSts)
 
 
             },
-        contentDescription = "Arrow",
+        contentDescription = "Connection status",
         tint =
             when(connectionSts)
             {
                 DeviceConnectionSts.CONNECTED ->
                 {
-                    Color.Green
+                    Color(0xFF6FCF97)
                 }
 
                 DeviceConnectionSts.UNKNOWN,
                 DeviceConnectionSts.RECONNECTING,
                 DeviceConnectionSts.CONNECTING ->
                 {
-                    Color.Yellow
+                    CustomGold
                 }
                 DeviceConnectionSts.FAILED_TO_CONNECT,
                 DeviceConnectionSts.NOT_CONNECTED,
                 DeviceConnectionSts.DISCONNECTED ->
                 {
-                    Color.Red
+                    Color(0xFFFF7070)
                 }
             },
         modifier = Modifier
-            .size(40.dp)
-            .padding(start = 4.dp)
+            .size(24.dp)
     )
 }
 
@@ -183,7 +212,7 @@ fun AlertDisconnect(connectionViewModel: ConnectionViewModel)
                 onClick = {
                     connectionViewModel.clearDisconnectState()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = CustomSilver,
+                colors = ButtonDefaults.buttonColors(containerColor = CustomGold,
                                                      contentColor = Color.Black)
             ) {
                 Text("OK")
@@ -213,7 +242,7 @@ fun AlertFailedToConnect(connectionViewModel: ConnectionViewModel)
                 onClick = {
                     connectionViewModel.clearDisconnectState()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = CustomSilver,
+                colors = ButtonDefaults.buttonColors(containerColor = CustomGold,
                                                      contentColor = Color.Black)
             ) {
                 Text("OK")

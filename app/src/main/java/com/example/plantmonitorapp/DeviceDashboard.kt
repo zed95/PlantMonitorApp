@@ -3,26 +3,22 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.WaterDrop
@@ -48,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -131,6 +128,8 @@ fun EnvironmentalInfoOverview(navController: NavController,
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundGrey)
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         dashboardViewModel.temp.ElementImplement(onClick = {navController.navigate("TemperatureSettings")})
         dashboardViewModel.hum.ElementImplement(onClick = {navController.navigate("TemperatureSettings")})
@@ -159,78 +158,55 @@ class EnvInfoElement<T>(private val title: String,
     fun ElementImplement(onClick: () -> Unit)
     {
         ElevatedCard(
+            onClick = onClick,
             shape = RoundedCornerShape(10.dp),
-            elevation = CardDefaults.cardElevation(10.dp),
-            modifier = Modifier
-                .fillMaxWidth(1.0f)
-                .height(100.dp)
-                .padding(top = 10.dp)
+            elevation = CardDefaults.cardElevation(2.dp),
+            colors = CardDefaults.elevatedCardColors(containerColor = ElevatedGrey),
+            modifier = Modifier.fillMaxWidth(1.0f)
         )
         {
-            Box(
-                modifier = Modifier
+            Row(modifier = Modifier
                     .fillMaxWidth()
-                    .height(100.dp)
-                    .background(ElevatedGrey),   // optional spacing from the top
-
-            )
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically)
             {
-                Row(modifier = Modifier.fillMaxWidth())
+                Icon(
+                    imageVector = icon,
+                    contentDescription = "Environmental Symbol",
+                    tint = iconColor,
+                    modifier = Modifier.size(40.dp)
+                )
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                // Title and value representing current environmental metric
+                Column(modifier = Modifier.weight(1f))
                 {
-                    Box(
-                        modifier = Modifier.fillMaxHeight(),
-                        contentAlignment = Alignment.Center
+                    Text(
+                        text = title,
+                        color = CustomSilver,
+                        style = MaterialTheme.typography.titleSmall
                     )
+                    Spacer(modifier = Modifier.height(4.dp))   // spacing between texts
+                    Text(
+                        text = (
+                            when(val v = currentVal.value)
+                            {
+                                null -> {"--"}
+                                is Float -> {"%.2f".format(currentVal.value) + units}
+                                else -> {"${currentVal.value}$units"}
+                            }),
+
+                        color = CustomSilver,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                // Upper and lower thresholds
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically)
                     {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = "Environmental Symbol",
-                            tint = iconColor,
-                            modifier = Modifier
-                                .size(50.dp)
-                                .padding(start = 4.dp)
-                        )
-                    }
-
-                    // Title and value representing current environmental metric
-                    Column(modifier = Modifier.width(150.dp))
-                    {
-                        Text(
-                            text = title,
-                            color = CustomSilver,
-                            fontSize = 20.sp,
-                            modifier = Modifier.offset(y = 10.dp)
-                        )
-                        Spacer(modifier = Modifier.height(15.dp))   // spacing between texts
-                        Text(
-                            text = (
-                                when(val v = currentVal.value)
-                                {
-                                    is Float -> {"%.2f".format(currentVal.value) + units}
-                                    else -> {"${currentVal.value}$units"}
-                                }),
-
-                            color = CustomSilver,
-                            fontSize = 30.sp,
-                            modifier = Modifier.offset(x = 20.dp)
-                        )
-                    }
-
-                    Column(modifier = Modifier
-                        .weight(1f)
-                        .padding(top = 5.dp)) {
-                        Text(
-                            text = (
-                                    when(val v = maxThAct.value)
-                                    {
-                                        is Float -> {"%.2f".format(v) + units}
-                                        else -> {"${v}$units"}
-                                    }),
-
-                            color = CustomSilver,
-                            fontSize = 15.sp,
-                        )
-
                         Icon(
                             imageVector = Icons.Filled.ArrowUpward,
                             contentDescription = "Upper threshold",
@@ -239,18 +215,13 @@ class EnvInfoElement<T>(private val title: String,
                                 .size(15.dp)
                         )
 
-                        Icon(
-                            imageVector = Icons.Filled.ArrowDownward,
-                            contentDescription = "Lower threshold",
-                            tint = iconColor,
-                            modifier = Modifier
-                                .size(15.dp)
-                        )
+                        Spacer(modifier = Modifier.width(4.dp))
 
                         Text(
                             text = (
-                                    when(val v = minThAct.value)
+                                    when(val v = maxThAct.value)
                                     {
+                                        null -> {"--"}
                                         is Float -> {"%.2f".format(v) + units}
                                         else -> {"${v}$units"}
                                     }),
@@ -260,26 +231,49 @@ class EnvInfoElement<T>(private val title: String,
                         )
                     }
 
-                    NavigationTriangle(modifier = Modifier
-                                    .size(50.dp)
-                                    .align(Alignment.CenterVertically),
-                                    onClick = onClick)
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Row(verticalAlignment = Alignment.CenterVertically)
+                    {
+                        Icon(
+                            imageVector = Icons.Filled.ArrowDownward,
+                            contentDescription = "Lower threshold",
+                            tint = iconColor,
+                            modifier = Modifier
+                                .size(15.dp)
+                        )
+
+                        Spacer(modifier = Modifier.width(4.dp))
+
+                        Text(
+                            text = (
+                                    when(val v = minThAct.value)
+                                    {
+                                        null -> {"--"}
+                                        is Float -> {"%.2f".format(v) + units}
+                                        else -> {"${v}$units"}
+                                    }),
+
+                            color = CustomSilver,
+                            fontSize = 15.sp,
+                        )
+                    }
                 }
+
+                NavigationTriangle(modifier = Modifier.size(32.dp))
             }
         }
     }
 
     @Composable
-    fun NavigationTriangle(modifier: Modifier = Modifier,
-        onClick: () -> Unit
-    ) {
+    fun NavigationTriangle(modifier: Modifier = Modifier)
+    {
         Icon(
-            imageVector = Icons.AutoMirrored.Filled.ArrowRight,
+            imageVector = Icons.Filled.ChevronRight,
             contentDescription = "Arrow",
             tint = CustomSilver,
             modifier = modifier
                 .padding(start = 4.dp)
-                .clickable(onClick = onClick)
         )
     }
 
