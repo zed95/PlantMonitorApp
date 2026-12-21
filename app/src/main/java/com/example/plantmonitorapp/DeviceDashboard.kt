@@ -33,17 +33,24 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -295,7 +302,148 @@ class EnvInfoElement<T>(private val title: String,
 
 }
 
+class Ventilation()
+{
+    private var fanSpeed = mutableFloatStateOf(0.0f)
+    private var onTime = mutableStateOf(0)
+    private var offTime = mutableStateOf(0)
+    private var onOffState = mutableStateOf(false)
 
+    fun updateFanSpeed(speed: Float)
+    {
+        fanSpeed.floatValue = speed
+    }
+
+    fun updateOnTime(newTime: Int)
+    {
+        onTime.value = newTime
+    }
+
+    fun updateOffTime(newTime: Int)
+    {
+        offTime.value = newTime
+    }
+
+    fun updateOnOffState(newState: Boolean)
+    {
+        onOffState.value = newState
+    }
+}
+
+
+@Composable
+fun VentilationSlider() {
+    var sliderPosition by remember { mutableFloatStateOf(25f) }
+    Slider(
+        value = sliderPosition,
+        onValueChange = { sliderPosition = it },
+        colors = SliderDefaults.colors(
+            thumbColor = MaterialTheme.colorScheme.secondary,
+            activeTrackColor = MaterialTheme.colorScheme.secondary,
+            inactiveTrackColor = MaterialTheme.colorScheme.secondaryContainer,
+        ),
+        steps = 3,
+        valueRange = 0f..100f
+    )
+    Text(text = sliderPosition.toString())
+}
+
+@Composable
+fun VentilationCard()
+{
+    ElevatedCard(
+        shape = RoundedCornerShape(10.dp),
+        elevation = CardDefaults.cardElevation(2.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = ElevatedGrey),
+        modifier = Modifier.fillMaxWidth(1.0f)
+    )
+    {
+        Row(modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically)
+        {
+            Icon(
+                imageVector = ImageVector.vectorResource(id = R.drawable.ic_mode_fan),
+                contentDescription = "Environmental Symbol",
+                tint = CustomSilver,
+                modifier = Modifier.size(40.dp)
+            )
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            // Title and value representing current environmental metric
+            Column(modifier = Modifier.weight(1f))
+            {
+                Text(
+                    text = "Ventilation",
+                    color = CustomSilver,
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Spacer(modifier = Modifier.height(4.dp))   // spacing between texts
+                VentilationSlider()
+            }
+
+            // Upper and lower thresholds
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically)
+                {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(id = R.drawable.ic_fan_on),
+                        contentDescription = "Upper threshold",
+                        tint = CustomSilver,
+                        modifier = Modifier
+                            .size(15.dp)
+                    )
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
+                    Text(
+                        text = (
+                                when(val v = maxThAct.value)
+                                {
+                                    null -> {"--"}
+                                    is Float -> {"%.2f".format(v) + units}
+                                    else -> {"${v}$units"}
+                                }),
+
+                        color = CustomSilver,
+                        fontSize = 15.sp,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Row(verticalAlignment = Alignment.CenterVertically)
+                {
+                    Icon(
+                        imageVector = ImageVector.vectorResource(id = R.drawable.ic_fan_off),
+                        contentDescription = "Lower threshold",
+                        tint = CustomSilver,
+                        modifier = Modifier
+                            .size(15.dp)
+                    )
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
+                    Text(
+                        text = (
+                                when(val v = minThAct.value)
+                                {
+                                    null -> {"--"}
+                                    is Float -> {"%.2f".format(v) + units}
+                                    else -> {"${v}$units"}
+                                }),
+
+                        color = CustomSilver,
+                        fontSize = 15.sp,
+                    )
+                }
+            }
+
+        }
+    }
+}
 
 class DeviceDashboardViewModel(): ViewModel()
 {
