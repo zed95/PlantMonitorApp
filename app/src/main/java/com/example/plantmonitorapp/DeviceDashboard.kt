@@ -69,6 +69,7 @@ import com.example.plantmonitorapp.ui.theme.CustomSilver
 import com.example.plantmonitorapp.ui.theme.ElevatedGrey
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -302,32 +303,17 @@ class EnvInfoElement<T>(private val title: String,
 
 }
 
-class Ventilation()
+data class Ventilation(
+    val fanSpeed: Float,
+    val onTime: Int,
+    val offTime: Int,
+    val onOffState: Boolean
+)
 {
-    private var fanSpeed = mutableFloatStateOf(0.0f)
-    private var onTime = mutableStateOf(0)
-    private var offTime = mutableStateOf(0)
-    private var onOffState = mutableStateOf(false)
-
-    fun updateFanSpeed(speed: Float)
-    {
-        fanSpeed.floatValue = speed
-    }
-
-    fun updateOnTime(newTime: Int)
-    {
-        onTime.value = newTime
-    }
-
-    fun updateOffTime(newTime: Int)
-    {
-        offTime.value = newTime
-    }
-
-    fun updateOnOffState(newState: Boolean)
-    {
-        onOffState.value = newState
-    }
+    fun withFanSpeedUpdated(speed: Float):     Ventilation = copy(fanSpeed = speed)
+    fun withOnTimeUpdated(time: Int):          Ventilation = copy(onTime = time)
+    fun withOffTimeUpdated(time: Int):         Ventilation = copy(offTime = time)
+    fun withOnOffStateUpdated(state: Boolean): Ventilation = copy(onOffState = state)
 }
 
 
@@ -452,6 +438,16 @@ class DeviceDashboardViewModel(): ViewModel()
     val hum = EnvInfoElement<Float>("Humidity", Icons.Filled.Cloud, Color(0xFF68ADFF), "%")
     val moist1 = EnvInfoElement<UShort>("Soil Moisture 1", Icons.Filled.WaterDrop, Color(0xFF003FFF), "%")
     val moist2 = EnvInfoElement<UShort>("Soil Moisture 2", Icons.Filled.WaterDrop, Color(0xFF003FFF), "%")
+
+    private val _ventilation = MutableStateFlow(Ventilation(
+        fanSpeed = 0.0f,
+        onTime = 0,
+        offTime = 0,
+        onOffState = false
+    ))
+    val ventilation: StateFlow<Ventilation> = _ventilation.asStateFlow()
+
+
 
     fun requestDashboardInfo() = viewModelScope.launch()
     {
