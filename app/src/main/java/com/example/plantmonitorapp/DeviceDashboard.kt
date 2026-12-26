@@ -72,6 +72,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.sql.Connection
 
@@ -123,6 +124,8 @@ fun DeviceDashboard(connectionViewModel: ConnectionViewModel, deviceName: String
 fun EnvironmentalInfoOverview(navController: NavController,
                               dashboardViewModel: DeviceDashboardViewModel = viewModel())
 {
+    val ventilation by dashboardViewModel.ventilation.collectAsStateWithLifecycle()
+
     // connect to device selected
     LaunchedEffect(Unit)
     {
@@ -143,6 +146,10 @@ fun EnvironmentalInfoOverview(navController: NavController,
         dashboardViewModel.hum.ElementImplement(onClick = {navController.navigate("TemperatureSettings")})
         dashboardViewModel.moist1.ElementImplement(onClick = {navController.navigate("TemperatureSettings")})
         dashboardViewModel.moist2.ElementImplement(onClick = {navController.navigate("TemperatureSettings")})
+        VentilationCard(data = ventilation,
+                        onFanSpeedCommitted = {finalValue ->
+                            dashboardViewModel.onUpdateFanSpeed(finalValue)},
+                        onClick = {navController.navigate("TemperatureSettings")})
     }
 }
 
@@ -273,18 +280,6 @@ class EnvInfoElement<T>(private val title: String,
         }
     }
 
-    @Composable
-    fun NavigationTriangle(modifier: Modifier = Modifier)
-    {
-        Icon(
-            imageVector = Icons.Filled.ChevronRight,
-            contentDescription = "Arrow",
-            tint = CustomSilver,
-            modifier = modifier
-                .padding(start = 4.dp)
-        )
-    }
-
     fun updateEnvMetrics(current: T, max: T, min: T)
     {
         currentVal.value = current
@@ -318,26 +313,52 @@ data class Ventilation(
 
 
 @Composable
-fun VentilationSlider() {
-    var sliderPosition by remember { mutableFloatStateOf(25f) }
+fun VentilationSlider(volume: Float,
+                      onVolumeCommitted: (Float) -> Unit,
+                      onLiveValueChange: ((Float) -> Unit)? = null) // Optional: if parent needs live updates while dragging
+{
+    // Local state keeps dragging smooth and responsive
+    var sliderPosition by remember { mutableFloatStateOf(volume) }
+    var isDragging by remember { mutableStateOf(false) }
+
+    // Updates the slider whenever external data loads/changes (unless user is dragging)
+    LaunchedEffect(volume) {
+        if (!isDragging) {
+            sliderPosition = volume
+        }
+    }
+
     Slider(
         value = sliderPosition,
-        onValueChange = { sliderPosition = it },
+        onValueChange = { newValue ->
+            isDragging = true
+            sliderPosition = newValue
+            onLiveValueChange?.invoke(newValue)
+        },
+        onValueChangeFinished = {
+            isDragging = false
+            onVolumeCommitted(sliderPosition)
+        },
         colors = SliderDefaults.colors(
             thumbColor = MaterialTheme.colorScheme.secondary,
             activeTrackColor = MaterialTheme.colorScheme.secondary,
             inactiveTrackColor = MaterialTheme.colorScheme.secondaryContainer,
         ),
-        steps = 3,
+
         valueRange = 0f..100f
     )
-    Text(text = sliderPosition.toString())
+    Text(text = "Speed: ${"%.0f".format(sliderPosition)}%",
+        color = CustomSilver)
 }
 
 @Composable
-fun VentilationCard()
+fun VentilationCard(data: Ventilation,
+                    onFanSpeedCommitted: (Float) -> Unit,
+                    onClick: () -> Unit,
+                    onLiveValueChange: ((Float) -> Unit)? = null)
 {
     ElevatedCard(
+        onClick = onClick,
         shape = RoundedCornerShape(10.dp),
         elevation = CardDefaults.cardElevation(2.dp),
         colors = CardDefaults.elevatedCardColors(containerColor = ElevatedGrey),
@@ -367,16 +388,18 @@ fun VentilationCard()
                     style = MaterialTheme.typography.titleSmall
                 )
                 Spacer(modifier = Modifier.height(4.dp))   // spacing between texts
-                VentilationSlider()
+                VentilationSlider(data.fanSpeed,
+                    onFanSpeedCommitted,
+                                        onLiveValueChange)
             }
 
-            // Upper and lower thresholds
             Column {
+                // On Time
                 Row(verticalAlignment = Alignment.CenterVertically)
                 {
                     Icon(
                         imageVector = ImageVector.vectorResource(id = R.drawable.ic_fan_on),
-                        contentDescription = "Upper threshold",
+                        contentDescription = "On Time Icon",
                         tint = CustomSilver,
                         modifier = Modifier
                             .size(15.dp)
@@ -385,14 +408,7 @@ fun VentilationCard()
                     Spacer(modifier = Modifier.width(4.dp))
 
                     Text(
-                        text = (
-                                when(val v = maxThAct.value)
-                                {
-                                    null -> {"--"}
-                                    is Float -> {"%.2f".format(v) + units}
-                                    else -> {"${v}$units"}
-                                }),
-
+                        text = ("${data.onTime}s"),
                         color = CustomSilver,
                         fontSize = 15.sp,
                     )
@@ -400,11 +416,12 @@ fun VentilationCard()
 
                 Spacer(modifier = Modifier.height(4.dp))
 
+                // Off Time
                 Row(verticalAlignment = Alignment.CenterVertically)
                 {
                     Icon(
                         imageVector = ImageVector.vectorResource(id = R.drawable.ic_fan_off),
-                        contentDescription = "Lower threshold",
+                        contentDescription = "Off Time Icon",
                         tint = CustomSilver,
                         modifier = Modifier
                             .size(15.dp)
@@ -413,22 +430,28 @@ fun VentilationCard()
                     Spacer(modifier = Modifier.width(4.dp))
 
                     Text(
-                        text = (
-                                when(val v = minThAct.value)
-                                {
-                                    null -> {"--"}
-                                    is Float -> {"%.2f".format(v) + units}
-                                    else -> {"${v}$units"}
-                                }),
-
+                        text = ("${data.offTime}s"),
                         color = CustomSilver,
                         fontSize = 15.sp,
                     )
                 }
             }
 
+            NavigationTriangle(modifier = Modifier.size(32.dp))
         }
     }
+}
+
+@Composable
+fun NavigationTriangle(modifier: Modifier = Modifier)
+{
+    Icon(
+        imageVector = Icons.Filled.ChevronRight,
+        contentDescription = "Arrow",
+        tint = CustomSilver,
+        modifier = modifier
+            .padding(start = 4.dp)
+    )
 }
 
 class DeviceDashboardViewModel(): ViewModel()
@@ -447,6 +470,23 @@ class DeviceDashboardViewModel(): ViewModel()
     ))
     val ventilation: StateFlow<Ventilation> = _ventilation.asStateFlow()
 
+    fun onUpdateVentilation(fanSpeed: Float, onTime: Int, offTime: Int, onOffState: Boolean)
+    {
+        _ventilation.update { current ->
+            current
+                .withFanSpeedUpdated(fanSpeed)
+                .withOnTimeUpdated(onTime)
+                .withOffTimeUpdated(offTime)
+                .withOnOffStateUpdated(onOffState)
+        }
+    }
+
+    fun onUpdateFanSpeed(fanSpeed: Float)
+    {
+        _ventilation.update { current ->
+            current.withFanSpeedUpdated(fanSpeed)
+        }
+    }
 
 
     fun requestDashboardInfo() = viewModelScope.launch()
